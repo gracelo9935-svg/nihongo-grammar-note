@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>文法ノート｜粉紫星夢日語文法手帳</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            rounded: ['"M PLUS Rounded 1c"', '"Noto Sans TC"', 'sans-serif'],
+            sans: ['"Noto Sans TC"', '"M PLUS Rounded 1c"', 'sans-serif'],
+          },
+          colors: {
+            lavender: {
+              50: '#FAF7FF',
+              100: '#F3ECFF',
+              200: '#E5D6FF',
+              300: '#D0B7FF',
+              400: '#B58EFF',
+              500: '#9766F5',
+              600: '#7E48DE',
+              700: '#6434BA',
+            },
+            lilac: {
+              pink: '#F7E8FF',
+              mist: '#EFE8FB',
+              berry: '#9B5DE5',
+            }
+          },
+          boxShadow: {
+            dream: '0 10px 30px -10px rgba(151, 102, 245, 0.22)',
+            card: '0 6px 20px -6px rgba(126, 72, 222, 0.12)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(232, 212, 255, 0.72), transparent 42%),
+        radial-gradient(circle at 88% 14%, rgba(248, 224, 255, 0.78), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(216, 200, 255, 0.55), transparent 50%),
+        #FAF7FF;
+      min-height: 100vh;
+    }
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(208, 183, 255, 0.55);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(3deg); }
+    }
+    .float-slow {
+      animation: floatSlow 4.5s ease-in-out infinite;
+    }
+    @keyframes popStamp {
+      0% { transform: scale(2.2) rotate(-18deg); opacity: 0; }
+      70% { transform: scale(0.92) rotate(4deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-4deg); opacity: 1; }
+    }
+    .stamp-pop {
+      animation: popStamp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -12px;
+      width: 10px;
+      height: 14px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 9999;
+      animation: confettiFall linear forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body class="font-rounded text-slate-700 antialiased selection:bg-lavender-200 selection:text-lavender-700">
+  <div id="app" class="max-w-6xl mx-auto px-4 py-6 sm:px-6 lg:px-8"></div>
+
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      getDocFromServer,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const DEFAULT_LEVELS = ["N5", "N4", "N3", "N2", "N1", "口語／進階"];
+    const STORAGE_KEY = "nihongo_grammar_dream_v2";
+    const APP_ID = "nihongo-grammar-lavender-v1";
+
+    const fallbackFirebaseConfig = {
+      apiKey: "AIzaSyAMFYL9OBZtaDJ9oxm3kSVNmRQtKM9oE6U",
+      authDomain: "nihongo-voc.firebaseapp.com",
+      projectId: "nihongo-voc",
+      storageBucket: "nihongo-voc.firebasestorage.app",
+      messagingSenderId: "1050251209766",
+      appId: "1:1050251209766:web:ecabc158dfe0983d0d4ae7",
+      measurementId: "G-3B4RZ8JTKD"
+    };
+
+    function getTodayKey(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatMonthKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      return `${y}-${m}`;
+    }
+
+    function uid() {
+      return "g_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+    }
+
+    function createSeedData() {
+      const now = Date.now();
+      return {
+        updatedAt: now,
+        customLevels: [],
+        grammars: [
+          {
+            id: "seed_1",
+            pattern: "〜てから",
+            connection: "動詞て形 ＋ から",
+            meaning: "做完某件事之後，接著做另一件事（有先後順序）",
+            exampleJa: "手を洗ってから、晩ご飯を食べます。",
+            exampleZh: "洗完手之後，再吃晚餐。",
+            note: "強調先完成前項動作再進行後項；若只是並列動作不用特別強調順序，可用〜て。",
+            level: "N5",
+            createdAt: now - 800000,
+            updatedAt: now - 800000
+          },
+          {
+            id: "seed_2",
+            pattern: "〜てもいいですか",
+            connection: "動詞て形 ＋ もいいですか",
+            meaning: "可以……嗎？（請求許可、徵求同意）",
+            exampleJa: "ここで写真を撮ってもいいですか。",
+            exampleZh: "在這裡可以拍照嗎？",
+            note: "否定回答常用「すみませんが、ちょっと…（不好意思，這個有點……）」委婉拒絕。",
+            level: "N5",
+            createdAt: now - 700000,
+            updatedAt: now - 700000
+          },
+          {
+            id: "seed_3",
+            pattern: "〜ようにする",
+            connection: "動詞辞書形／ない形 ＋ ようにする",
+            meaning: "努力做到……、養成……的習慣（可控意志行為）",
+            exampleJa: "毎日寝る前に単語を復習するようにしています。",
+            exampleZh: "我每天睡前都會盡量複習單字。",
+            note: "前面接「意志動詞」；若是無法直接控制的狀態變化，則改用「〜ようになる」。",
+            level: "N4",
+            createdAt: now - 600000,
+            updatedAt: now - 600000
+          },
+          {
+            id: "seed_4",
+            pattern: "〜てしまう",
+            connection: "動詞て形 ＋ しまう",
+            meaning: "① 完全做完、徹底…… ② 不小心／遺憾地……（口語常縮略為〜ちゃう／〜じゃう）",
+            exampleJa: "鍵を電車の中に忘れてしまいました。",
+            exampleZh: "我不小心把鑰匙忘在電車裡了。",
+            note: "口語縮約：てしまう → ちゃう（例：忘れちゃう）；でしまう → じゃう（例：飲んじゃう）。",
+            level: "N4",
+            createdAt: now - 500000,
+            updatedAt: now - 500000
+          },
+          {
+            id: "seed_5",
+            pattern: "〜ことにしている",
+            connection: "動詞辞書形／ない形 ＋ ことにしている",
+            meaning: "（自己決定的）固定規則、平常一直堅持的做法",
+            exampleJa: "日曜日はスマホを見ないことにしています。",
+            exampleZh: "我規定自己星期天不看手機。",
+            note: "與「〜になっている（客觀規定／自然形成）」做區分：〜ている偏重個人自律。",
+            level: "N3",
+            createdAt: now - 400000,
+            updatedAt: now - 400000
+          },
+          {
+            id: "seed_6",
+            pattern: "〜わけではない",
+            connection: "普通形 ＋ わけではない（な形容詞／名詞 ＋ な／である ＋ わけではない）",
+            meaning: "並不是……、並非完全如此（部分否定）",
+            exampleJa: "日本語が嫌いなわけではないけど、文法が少し難しいです。",
+            exampleZh: "並不是討厭日文，只是文法有點難。",
+            note: "語氣比「〜ない」更柔和，常用於澄清誤解或作適度補充。",
+            level: "N3",
+            createdAt: now - 300000,
+            updatedAt: now - 300000
+          },
+          {
+            id: "seed_7",
+            pattern: "〜ものだ",
+            connection: "動詞辞書形 ＋ ものだ（過去習慣可用 た形 ＋ ものだ）",
+            meaning: "① 本來就該……（常理／道理）② 以前常常……（懷念過去）",
+            exampleJa: "子どもの頃、夏休みは毎日プールに行ったものだ。",
+            exampleZh: "小時候，暑假每天都會去游泳池呢。",
+            note: "注意與表達強烈感慨的「〜ものだ（真是……啊！）」區分上下文。",
+            level: "N2",
+            createdAt: now - 200000,
+            updatedAt: now - 200000
+          },
+          {
+            id: "seed_8",
+            pattern: "〜つつある",
+            connection: "動詞ます形去掉ます ＋ つつある",
+            meaning: "正逐漸……、正在朝某方向變化中（較書面）",
+            exampleJa: "働き方改革によって、在宅勤務が広がりつつある。",
+            exampleZh: "隨著工作方式改革，居家上班正逐漸普及。",
+            note: "多用於新聞、報告或說明文，表示仍在進行中的漸進變化。",
+            level: "N2",
+            createdAt: now - 100000,
+            updatedAt: now - 100000
+          }
+        ],
+        mistakes: {},
+        checkIns: [],
+        deletedIds: {}
+      };
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const seed = createSeedData();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+          return seed;
+        }
+        const parsed = JSON.parse(raw);
+        const seed = createSeedData();
+        return {
+          updatedAt: parsed.updatedAt || Date.now(),
+          customLevels: Array.isArray(parsed.customLevels) ? parsed.customLevels : [],
+          grammars: Array.isArray(parsed.grammars) ? parsed.grammars : seed.grammars,
+          mistakes: parsed.mistakes && typeof parsed.mistakes === "object" ? parsed.mistakes : {},
+          checkIns: Array.isArray(parsed.checkIns) ? parsed.checkIns : [],
+          deletedIds: parsed.deletedIds && typeof parsed.deletedIds === "object" ? parsed.deletedIds : {}
+        };
+      } catch {
+        return createSeedData();
+      }
+    }
+
+    let state = {
+      activeTab: "notebook",
+      selectedLevel: "全部",
+      searchQuery: "",
+      editingGrammarId: null,
+      showLevelModal: false,
+      showCalendarModal: false,
+      showSyncHelpModal: false,
+      calendarMonth: formatMonthKey(),
+      justStampedToday: false,
+      user: null,
+      syncStatus: "本機模式",
+      syncMessage: "尚未登入 Google 帳號，目前使用本機儲存",
+      lastSyncedAt: null,
+      isSyncingNow: false,
+      quiz: {
+        mode: "pattern_to_meaning",
+        levelFilter: "全部",
+        mistakesOnly: false,
+        questions: [],
+        currentIndex: 0,
+        selectedOption: null,
+        score: 0,
+        answeredCount: 0,
+        finished: false,
+        sessionWrongIds: []
+      },
+      data: loadLocalState()
+    };
+
+    function saveLocalState() {
+      state.data.updatedAt = Date.now();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+      } catch (e) {
+        console.warn("LocalStorage save error:", e);
+      }
+    }
+
+    function getAllLevels() {
+      const merged = [...DEFAULT_LEVELS];
+      for (const lv of state.data.customLevels || []) {
+        if (lv && !merged.includes(lv)) merged.push(lv);
+      }
+      return merged;
+    }
+
+    function mergeDataStates(localData, cloudData) {
+      if (!cloudData) return localData;
+      const deletedMap = {
+        ...(localData.deletedIds || {}),
+        ...(cloudData.deletedIds || {})
+      };
+
+      const grammarMap = new Map();
+      const allGrammars = [...(localData.grammars || []), ...(cloudData.grammars || [])];
+      for (const item of allGrammars) {
+        if (!item || !item.id) continue;
+        const deletedAt = deletedMap[item.id] || 0;
+        const itemUpdated = item.updatedAt || item.createdAt || 0;
+        if (deletedAt > itemUpdated) continue;
+
+        const existing = grammarMap.get(item.id);
+        if (!existing || itemUpdated >= (existing.updatedAt || existing.createdAt || 0)) {
+          grammarMap.set(item.id, { ...item, updatedAt: itemUpdated || Date.now() });
+        }
+      }
+
+      const mistakesMap = { ...(localData.mistakes || {}) };
+      for (const [gId, cMistake] of Object.entries(cloudData.mistakes || {})) {
+        if (deletedMap[gId] && deletedMap[gId] > (cMistake.lastWrongAt || 0)) continue;
+        const lMistake = mistakesMap[gId];
+        if (!lMistake) {
+          mistakesMap[gId] = cMistake;
+        } else {
+          const lTime = lMistake.lastWrongAt || 0;
+          const cTime = cMistake.lastWrongAt || 0;
+          mistakesMap[gId] = {
+            grammarId: gId,
+            wrongCount: Math.max(lMistake.wrongCount || 0, cMistake.wrongCount || 0),
+            lastWrongAt: Math.max(lTime, cTime),
+            note: cTime >= lTime ? (cMistake.note ?? lMistake.note ?? "") : (lMistake.note ?? cMistake.note ?? "")
+          };
+        }
+      }
+
+      const checkInsSet = new Set([...(localData.checkIns || []), ...(cloudData.checkIns || [])]);
+      const checkIns = Array.from(checkInsSet).sort();
+
+      const levelsSet = new Set([...(localData.customLevels || []), ...(cloudData.customLevels || [])]);
+      const customLevels = Array.from(levelsSet).filter(lv => !DEFAULT_LEVELS.includes(lv));
+
+      return {
+        updatedAt: Math.max(localData.updatedAt || 0, cloudData.updatedAt || 0, Date.now()),
+        customLevels,
+        grammars: Array.from(grammarMap.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
+        mistakes: mistakesMap,
+        checkIns,
+        deletedIds: deletedMap
+      };
+    }
+
+    let db = null;
+    let auth = null;
+    let unsubscribeSnapshot = null;
+    let syncTimer = null;
+
+    function getUserDocRef(uidStr) {
+      return doc(db, "artifacts", APP_ID, "users", uidStr, "grammarAppData", "main");
+    }
+
+    async function pushToCloud(force = false) {
+      if (!state.user || !db) return;
+      if (syncTimer) clearTimeout(syncTimer);
+
+      const executePush = async () => {
+        try {
+          state.syncStatus = "同步中...";
+          render();
+          const ref = getUserDocRef(state.user.uid);
+          const payload = {
+            ...state.data,
+            updatedAt: Date.now(),
+            syncedByDevice: navigator.userAgent.slice(0, 60)
+          };
+          await setDoc(ref, payload, { merge: true });
+          state.lastSyncedAt = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          state.syncStatus = "雲端已同步";
+          state.syncMessage = `已與 Google 帳號（${state.user.email || state.user.displayName || "已登入"}）同步`;
+          render();
+        } catch (err) {
+          console.error("Cloud push failed:", err);
+          state.syncStatus = "同步失敗";
+          state.syncMessage = `雲端寫入失敗（${err.code || err.message || "請確認 Firestore 規則與網路"}）`;
+          render();
+        }
+      };
+
+      if (force) {
+        await executePush();
+      } else {
+        syncTimer = setTimeout(executePush, 350);
+      }
+    }
+
+    async function manualSyncNow() {
+      if (!state.user || !db) {
+        state.showSyncHelpModal = true;
+        render();
+        return;
+      }
+      if (state.isSyncingNow) return;
+      state.isSyncingNow = true;
+      state.syncStatus = "強制同步中...";
+      render();
+
+      try {
+        const ref = getUserDocRef(state.user.uid);
+        let cloudData = null;
+        try {
+          const snap = await getDocFromServer(ref);
+          if (snap.exists()) cloudData = snap.data();
+        } catch {
+          const snap = await getDoc(ref);
+          if (snap.exists()) cloudData = snap.data();
+        }
+
+        state.data = mergeDataStates(state.data, cloudData);
+        saveLocalState();
+        await setDoc(ref, { ...state.data, updatedAt: Date.now() }, { merge: true });
+        state.lastSyncedAt = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        state.syncStatus = "雲端已同步";
+        state.syncMessage = `已完成雙向同步（${state.lastSyncedAt}）`;
+      } catch (err) {
+        console.error("Manual sync failed:", err);
+        state.syncStatus = "同步失敗";
+        state.syncMessage = `同步發生問題：${err.message || "請檢查網路或 Firestore 設定"}`;
+      } finally {
+        state.isSyncingNow = false;
+        render();
+      }
+    }
+
+    function attachCloudListener(user) {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      if (!user || !db) return;
+
+      const ref = getUserDocRef(user.uid);
+
+      (async () => {
+        try {
+          state.syncStatus = "正在拉取雲端資料...";
+          render();
+          let cloudData = null;
+          try {
+            const snap = await getDocFromServer(ref);
+            if (snap.exists()) cloudData = snap.data();
+          } catch {
+            const snap = await getDoc(ref);
+            if (snap.exists()) cloudData = snap.data();
+          }
+
+          state.data = mergeDataStates(state.data, cloudData);
+          saveLocalState();
+          await setDoc(ref, { ...state.data, updatedAt: Date.now() }, { merge: true });
+          state.lastSyncedAt = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          state.syncStatus = "雲端已同步";
+          state.syncMessage = `已連結 ${user.email || user.displayName || "Google 帳號"}`;
+          render();
+        } catch (err) {
+          console.error("Initial cloud pull failed:", err);
+          state.syncStatus = "同步提醒";
+          state.syncMessage = `讀取雲端資料時發生錯誤（${err.code || err.message}）`;
+          render();
+        }
+      })();
+
+      unsubscribeSnapshot = onSnapshot(ref, (snap) => {
+        if (!snap.exists() || snap.metadata.hasPendingWrites) return;
+        const cloudData = snap.data();
+        const merged = mergeDataStates(state.data, cloudData);
+        const beforeStr = JSON.stringify(state.data);
+        const afterStr = JSON.stringify(merged);
+        if (beforeStr !== afterStr) {
+          state.data = merged;
+          saveLocalState();
+          state.lastSyncedAt = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          state.syncStatus = "雲端已同步";
+          state.syncMessage = `已接收其他裝置最新更新（${state.lastSyncedAt}）`;
+          render();
+        }
+      }, (err) => {
+        console.warn("Snapshot listener error:", err);
+      });
+    }
+
+    function initFirebase() {
+      const cfg = fallbackFirebaseConfig;
+      if (!cfg || !cfg.apiKey) {
+        state.syncStatus = "本機模式";
+        state.syncMessage = "尚未設定 Firebase 參數，目前僅儲存於本機瀏覽器";
+        return;
+      }
+
+      try {
+        const fbApp = getApps().length ? getApps()[0] : initializeApp(cfg);
+        auth = getAuth(fbApp);
+        db = getFirestore(fbApp);
+
+        getRedirectResult(auth).then((result) => {
+          if (result && result.user) {
+            state.user = result.user;
+            attachCloudListener(result.user);
+            render();
+          }
+        }).catch((err) => {
+          console.warn("Redirect result error:", err);
+        });
+
+        onAuthStateChanged(auth, (user) => {
+          state.user = user || null;
+          if (user) {
+            state.syncStatus = "雲端已同步";
+            state.syncMessage = `已登入 ${user.email || user.displayName || "Google 帳號"}`;
+            attachCloudListener(user);
+          } else {
+            if (unsubscribeSnapshot) {
+              unsubscribeSnapshot();
+              unsubscribeSnapshot = null;
+            }
+            state.syncStatus = "尚未登入雲端";
+            state.syncMessage = "點擊「Google 登入同步」即可跨裝置同步文法、錯題與打卡";
+          }
+          render();
+        });
+      } catch (err) {
+        console.error("Firebase init failed:", err);
+        state.syncStatus = "設定異常";
+        state.syncMessage = `Firebase 初始化失敗：${err.message}`;
+      }
+    }
+
+    async function handleGoogleLogin() {
+      if (!auth) {
+        state.showSyncHelpModal = true;
+        render();
+        return;
+      }
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      state.syncStatus = "登入中...";
+      state.syncMessage = "正在開啟 Google 登入視窗...";
+      render();
+
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        console.warn("Popup sign-in fallback to redirect:", err);
+        if (
+          err.code === "auth/popup-blocked" ||
+          err.code === "auth/operation-not-supported-in-this-environment" ||
+          err.code === "auth/cancelled-popup-request"
+        ) {
+          try {
+            await signInWithRedirect(auth, provider);
+            return;
+          } catch (redirErr) {
+            state.syncStatus = "登入失敗";
+            state.syncMessage = `無法啟動 Google 登入（${redirErr.code || redirErr.message}）`;
+            render();
+            return;
+          }
+        }
+        state.syncStatus = "登入失敗";
+        state.syncMessage = `登入失敗（${err.code || err.message}）— 請確認 Firebase 已啟用 Google 登入且已加入網域 ${location.hostname}`;
+        render();
+      }
+    }
+
+    async function handleGoogleLogout() {
+      if (!auth) return;
+      try {
+        await signOut(auth);
+        state.user = null;
+        state.syncStatus = "已登出雲端";
+        state.syncMessage = "已登出 Google 帳號，目前資料保留在本機";
+        render();
+      } catch (err) {
+        console.error("Sign out error:", err);
+      }
+    }
+
+    function calculateStreak(checkIns) {
+      const set = new Set(checkIns || []);
+      let currentStreak = 0;
+      let cursor = 0;
+      if (!set.has(getTodayKey(0))) {
+        if (set.has(getTodayKey(-1))) {
+          cursor = -1;
+        } else {
+          return 0;
+        }
+      }
+      while (set.has(getTodayKey(cursor))) {
+        currentStreak++;
+        cursor--;
+      }
+      return currentStreak;
+    }
+
+    function triggerConfetti() {
+      const colors = ["#C084FC", "#E879F9", "#A78BFA", "#F472B6", "#DDD6FE", "#FDE047"];
+      for (let i = 0; i < 36; i++) {
+        const el = document.createElement("div");
+        el.className = "confetti-piece";
+        el.style.left = Math.random() * 100 + "vw";
+        el.style.backgroundColor = colors[i % colors.length];
+        el.style.animationDuration = (1.6 + Math.random() * 1.4) + "s";
+        el.style.animationDelay = (Math.random() * 0.25) + "s";
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 3200);
+      }
+    }
+
+    function handleCheckInToday() {
+      const today = getTodayKey(0);
+      if (!state.data.checkIns.includes(today)) {
+        state.data.checkIns.push(today);
+        state.data.checkIns.sort();
+        state.justStampedToday = true;
+        saveLocalState();
+        triggerConfetti();
+        pushToCloud(true);
+        render();
+      }
+    }
+
+    function escapeHtml(str = "") {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderHeader() {
+      const totalGrammars = state.data.grammars.length;
+      const mistakeCount = Object.values(state.data.mistakes || {}).filter(m => m && m.wrongCount > 0 && state.data.grammars.some(g => g.id === m.grammarId)).length;
+      const isCloudReady = Boolean(state.user);
+
+      return `
+        <header class="glass-panel rounded-3xl p-5 sm:p-6 shadow-dream mb-6">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="flex items-start sm:items-center gap-4">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-lavender-400 via-purple-400 to-fuchsia-400 text-white flex items-center justify-center text-2xl shadow-md float-slow shrink-0">
+                ✦
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h1 class="text-xl sm:text-2xl font-extrabold text-lavender-700 tracking-tight">文法ノート｜粉紫星夢日語文法手帳</h1>
+                  <span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-lavender-100 text-lavender-600 border border-lavender-200">
+                    日文文法專用版
+                  </span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                  已收錄 <strong class="text-lavender-700">${totalGrammars}</strong> 條文法・錯題本 <strong class="text-rose-500">${mistakeCount}</strong> 題・支援例句填空測驗與跨裝置同步
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnExportJson" class="px-3 py-2 rounded-xl text-xs font-bold bg-lavender-50 hover:bg-lavender-100 text-lavender-700 border border-lavender-200 transition">
+                ⬇ 匯出備份
+              </button>
+              <label class="px-3 py-2 rounded-xl text-xs font-bold bg-lavender-50 hover:bg-lavender-100 text-lavender-700 border border-lavender-200 transition cursor-pointer">
+                ⬆ 匯入 JSON
+                <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+              <button id="btnOpenSyncHelp" class="px-3 py-2 rounded-xl text-xs font-bold bg-white hover:bg-lavender-50 text-lavender-600 border border-lavender-200 transition">
+                ☁️ ${escapeHtml(state.syncStatus)}
+              </button>
+              ${
+                isCloudReady
+                  ? `
+                    <button id="btnManualSync" class="px-3 py-2 rounded-xl text-xs font-bold bg-lavender-100 hover:bg-lavender-200 text-lavender-700 border border-lavender-300 transition ${state.isSyncingNow ? "opacity-60" : ""}">
+                      ${state.isSyncingNow ? "⏳ 同步中" : "🔄 立即同步"}
+                    </button>
+                    <button id="btnGoogleLogout" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 transition">
+                      登出（${escapeHtml((state.user.email || state.user.displayName || "").slice(0, 14))}）
+                    </button>
+                  `
+                  : `
+                    <button id="btnGoogleLogin" class="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-lavender-500 to-purple-500 hover:from-lavender-600 hover:to-purple-600 text-white shadow-sm transition flex items-center gap-1.5">
+                      <span class="w-4 h-4 rounded-full bg-white text-lavender-600 font-extrabold flex items-center justify-center text-[11px]">G</span>
+                      Google 登入同步
+                    </button>
+                  `
+              }
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3.5 border-t border-lavender-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+              <span class="inline-block w-2 h-2 rounded-full ${isCloudReady ? "bg-emerald-400" : "bg-amber-400"}"></span>
+              <span>${escapeHtml(state.syncMessage)}</span>
+              ${state.lastSyncedAt ? `<span class="text-lavender-500">（最後同步：${state.lastSyncedAt}）</span>` : ""}
+            </div>
+            <div class="text-[11px] text-slate-400">
+              專案 ID：<code class="bg-lavender-50 px-1.5 py-0.5 rounded text-lavender-600">nihongo-voc</code>
+            </div>
+          </div>
+
+          <nav class="mt-4 grid grid-cols-3 gap-2 bg-lavender-100/80 p-1.5 rounded-2xl">
+            <button data-tab="notebook" class="tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 ${
+              state.activeTab === "notebook"
+                ? "bg-white text-lavender-700 shadow-sm"
+                : "text-lavender-600 hover:bg-white/50"
+            }">
+              <span>📖</span><span>文法手帳庫</span>
+            </button>
+            <button data-tab="quiz" class="tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 ${
+              state.activeTab === "quiz"
+                ? "bg-white text-lavender-700 shadow-sm"
+                : "text-lavender-600 hover:bg-white/50"
+            }">
+              <span>✨</span><span>文法選擇測驗</span>
+            </button>
+            <button data-tab="mistakes" class="tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 ${
+              state.activeTab === "mistakes"
+                ? "bg-white text-lavender-700 shadow-sm"
+                : "text-lavender-600 hover:bg-white/50"
+            }">
+              <span>🩹</span><span>錯題整理本</span>
+              ${mistakeCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[11px] bg-rose-100 text-rose-600">${mistakeCount}</span>` : ""}
+            </button>
+          </nav>
+        </header>
+      `;
+    }
+
+    function renderCheckInBanner() {
+      const todayKey = getTodayKey(0);
+      const checkedToday = state.data.checkIns.includes(todayKey);
+      const streak = calculateStreak(state.data.checkIns);
+      const totalDays = state.data.checkIns.length;
+
+      const d = new Date();
+      const dayOfWeek = d.getDay();
+      const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const weekLabels = ["一", "二", "三", "四", "五", "六", "日"];
+      const weekDays = weekLabels.map((label, idx) => {
+        const diff = mondayOffset + idx;
+        const target = new Date();
+        target.setDate(d.getDate() + diff);
+        const key = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, "0")}-${String(target.getDate()).padStart(2, "0")}`;
+        return {
+          label,
+          key,
+          done: state.data.checkIns.includes(key),
+          isToday: key === todayKey
+        };
+      });
+
+      return `
+        <section class="glass-panel rounded-3xl p-4 sm:p-5 shadow-card mb-6">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-lilac-pink border border-lavender-200 flex items-center justify-center text-2xl shrink-0">
+                ${checkedToday ? "🌸" : "🌙"}
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-extrabold text-lavender-700 text-sm sm:text-base">每日星夢打卡站</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700">
+                    🔥 連續 ${streak} 天
+                  </span>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-lavender-100 text-lavender-600">
+                    ✦ 累計 ${totalDays} 印章
+                  </span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  ${checkedToday ? "今天已經蓋好星夢印章囉！繼續保持文法手感吧 💜" : "今天還沒蓋章喔！點右側按鈕領取今日粉紫印章"}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between md:justify-end gap-3">
+              <div class="flex items-center gap-1.5">
+                ${weekDays.map(w => `
+                  <div class="w-8 h-9 rounded-xl flex flex-col items-center justify-center text-[11px] font-bold border ${
+                    w.done
+                      ? "bg-lavender-500 text-white border-lavender-500 shadow-xs"
+                      : w.isToday
+                        ? "bg-lavender-50 text-lavender-600 border-dashed border-lavender-400"
+                        : "bg-white/70 text-slate-400 border-lavender-100"
+                  }" title="${w.key}">
+                    <span>${w.label}</span>
+                    <span class="text-[10px]">${w.done ? "★" : "・"}</span>
+                  </div>
+                `).join("")}
+              </div>
+
+              <button id="btnOpenCalendar" class="px-3 py-2 rounded-xl text-xs font-bold bg-lavender-50 hover:bg-lavender-100 text-lavender-700 border border-lavender-200 transition">
+                🗓 月曆牆
+              </button>
+
+              <button id="btnCheckInToday" ${checkedToday ? "disabled" : ""} class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition shrink-0 ${
+                checkedToday
+                  ? `bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-default ${state.justStampedToday ? "stamp-pop" : ""}`
+                  : "bg-gradient-to-r from-lavender-500 to-fuchsia-400 hover:from-lavender-600 hover:to-fuchsia-500 text-white shadow-sm"
+              }">
+                ${checkedToday ? "✓ 今日已打卡" : "✦ 今日打卡蓋章"}
+              </button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderNotebookTab() {
+      const levels = getAllLevels();
+      const editingItem = state.editingGrammarId
+        ? state.data.grammars.find(g => g.id === state.editingGrammarId)
+        : null;
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = state.data.grammars.filter(g => {
+        const matchLevel = state.selectedLevel === "全部" || g.level === state.selectedLevel;
+        if (!matchLevel) return false;
+        if (!q) return true;
+        return (
+          (g.pattern || "").toLowerCase().includes(q) ||
+          (g.connection || "").toLowerCase().includes(q) ||
+          (g.meaning || "").toLowerCase().includes(q) ||
+          (g.exampleJa || "").toLowerCase().includes(q) ||
+          (g.exampleZh || "").toLowerCase().includes(q) ||
+          (g.note || "").toLowerCase().includes(q)
+        );
+      });
+
+      return `
+        <section class="glass-panel rounded-3xl p-5 sm:p-6 shadow-dream mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-base sm:text-lg font-extrabold text-lavender-700 flex items-center gap-2">
+              <span>${editingItem ? "✏️ 編輯日文文法" : "＋ 新增日文文法與例句"}</span>
+            </h2>
+            <div class="flex items-center gap-2">
+              <button id="btnOpenLevelModal" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-lavender-100 hover:bg-lavender-200 text-lavender-700 transition">
+                🏷 管理自訂等級
+              </button>
+              ${
+                editingItem
+                  ? `<button id="btnCancelEdit" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 transition">取消編輯</button>`
+                  : ""
+              }
+            </div>
+          </div>
+
+          <form id="grammarForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-lavender-700 mb-1">文法句型 *</label>
+              <input id="gPattern" type="text" required placeholder="例：〜てしまう / 〜わけではない"
+                value="${escapeHtml(editingItem?.pattern || "")}"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-white/90 border border-lavender-200 focus:outline-none focus:border-lavender-400 text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-lavender-700 mb-1">接續方式</label>
+              <input id="gConnection" type="text" placeholder="例：動詞て形 ＋ しまう"
+                value="${escapeHtml(editingItem?.connection || "")}"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-white/90 border border-lavender-200 focus:outline-none focus:border-lavender-400 text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-lavender-700 mb-1">中文解釋 / 核心用法 *</label>
+              <input id="gMeaning" type="text" required placeholder="例：不小心／遺憾地……；徹底完成"
+                value="${escapeHtml(editingItem?.meaning || "")}"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-white/90 border border-lavender-200 focus:outline-none focus:border-lavender-400 text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-lavender-700 mb-1">等級分類 *</label>
+              <select id="gLevel" class="w-full px-3.5 py-2.5 rounded-2xl bg-white/90 border border-lavender-200 focus:outline-none focus:border-lavender-400 text-sm">
+                ${levels.map(lv => `<option value="${escapeHtml(lv)}" ${(editingItem?.level || state.selectedLevel) === lv ? "selected" : ""}>${escapeHtml(lv)}</option>`).join("")}
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-lavender-700 mb-1">日文例句 *</label>
+              <input id="gExampleJa" type="text" required placeholder="例：傘を電車に忘れてしまいました。"
+                value="${escapeHtml(editingItem?.exampleJa || "")}"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-white/90 border border-lavender-200 focus:outline-none focus:border-lavender-400 text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-lavender-700 mb-1">例句中文翻譯</label>
+              <input id="gExampleZh" type="text" placeholder="例：我不小心把傘忘在電車上了。"
+                value="${escapeHtml(editingItem?.exampleZh || "")}"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-white/90 border border-lavender-200 focus:outline-none focus:border-lavender-400 text-sm" />
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-xs font-bold text-lavender-700 mb-1">補充筆記 / 易混淆比較</label>
+              <textarea id="gNote" rows="2" placeholder="寫下語氣 nuance、口語縮約或與相似文法的差異..."
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-white/90 border border-lavender-200 focus:outline-none focus:border-lavender-400 text-sm">${escapeHtml(editingItem?.note || "")}</textarea>
+            </div>
+
+            <div class="md:col-span-2 flex justify-end">
+              <button type="submit" class="px-6 py-2.5 rounded-2xl text-sm font-extrabold bg-gradient-to-r from-lavender-500 to-purple-500 hover:from-lavender-600 hover:to-purple-600 text-white shadow-sm transition">
+                ${editingItem ? "✓ 儲存修改" : "+ 加入文法手帳"}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section class="mb-5 space-y-3">
+          <div class="glass-panel rounded-2xl p-3 flex items-center gap-3">
+            <span class="text-lavender-500 pl-1">🔍</span>
+            <input id="searchInput" type="text" value="${escapeHtml(state.searchQuery)}"
+              placeholder="搜尋文法句型、接續、中文意思、日文例句或筆記..."
+              class="w-full bg-transparent focus:outline-none text-sm text-slate-700" />
+            ${state.searchQuery ? `<button id="btnClearSearch" class="text-xs font-bold text-lavender-500 hover:text-lavender-700 px-2">清除</button>` : ""}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            ${["全部", ...levels].map(lv => {
+              const active = state.selectedLevel === lv;
+              return `
+                <button data-level="${escapeHtml(lv)}" class="level-chip px-3.5 py-1.5 rounded-full text-xs font-bold transition border ${
+                  active
+                    ? "bg-lavender-500 text-white border-lavender-500 shadow-xs"
+                    : "bg-white/80 text-lavender-700 border-lavender-200 hover:bg-lavender-100"
+                }">
+                  ${escapeHtml(lv)}
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </section>
+
+        ${
+          filtered.length === 0
+            ? `
+              <div class="glass-panel rounded-3xl p-10 text-center text-slate-500">
+                <p class="text-3xl mb-2">🪻</p>
+                <p class="font-bold text-lavender-700">目前沒有符合篩選條件的文法</p>
+                <p class="text-xs mt-1">試試切換等級標籤、清除搜尋關鍵字，或新增第一條專屬文法吧！</p>
+              </div>
+            `
+            : `
+              <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${filtered.map(g => {
+                  const mInfo = state.data.mistakes?.[g.id];
+                  const wrongTimes = mInfo?.wrongCount || 0;
+                  return `
+                    <article class="glass-panel rounded-3xl p-5 shadow-card flex flex-col justify-between hover:border-lavender-300 transition">
+                      <div>
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-lavender-100 text-lavender-700">
+                              ${escapeHtml(g.level || "N5")}
+                            </span>
+                            ${wrongTimes > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-600">錯 ${wrongTimes} 次</span>` : ""}
+                          </div>
+                          <div class="flex items-center gap-1">
+                            <button data-edit-id="${g.id}" class="btn-edit px-2.5 py-1 rounded-xl text-xs font-bold bg-lavender-50 hover:bg-lavender-100 text-lavender-700 transition">編輯</button>
+                            <button data-delete-id="${g.id}" class="btn-delete px-2.5 py-1 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 transition">刪除</button>
+                          </div>
+                        </div>
+
+                        <h3 class="text-xl font-extrabold text-lavender-700 mt-1">${escapeHtml(g.pattern)}</h3>
+                        ${g.connection ? `<p class="text-xs font-bold text-purple-500 mt-0.5">接續：${escapeHtml(g.connection)}</p>` : ""}
+                        <p class="text-sm font-bold text-slate-700 mt-2">${escapeHtml(g.meaning)}</p>
+
+                        ${
+                          g.exampleJa || g.exampleZh
+                            ? `
+                              <div class="mt-3 p-3 rounded-2xl bg-lavender-50/90 border border-lavender-100">
+                                ${g.exampleJa ? `<p class="text-sm font-bold text-slate-800">${escapeHtml(g.exampleJa)}</p>` : ""}
+                                ${g.exampleZh ? `<p class="text-xs text-slate-500 mt-1">${escapeHtml(g.exampleZh)}</p>` : ""}
+                              </div>
+                            `
+                            : ""
+                        }
+
+                        ${
+                          g.note
+                            ? `<p class="text-xs text-slate-500 mt-3 leading-relaxed">💡 ${escapeHtml(g.note)}</p>`
+                            : ""
+                        }
+                      </div>
+                    </article>
+                  `;
+                }).join("")}
+              </section>
+            `
+        }
+      `;
+    }
+
+    function buildQuizQuestions() {
+      const qz = state.quiz;
+      let pool = [...state.data.grammars];
+      if (qz.levelFilter && qz.levelFilter !== "全部") {
+        pool = pool.filter(g => g.level === qz.levelFilter);
+      }
+      if (qz.mistakesOnly) {
+        pool = pool.filter(g => (state.data.mistakes?.[g.id]?.wrongCount || 0) > 0);
+      }
+      if (pool.length === 0) return [];
+
+      const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(8, pool.length));
+      const allGrammars = state.data.grammars;
+
+      return shuffled.map(target => {
+        let mode = qz.mode;
+        if (mode === "mixed") {
+          const modes = ["pattern_to_meaning", "meaning_to_pattern", "cloze_example"];
+          mode = modes[Math.floor(Math.random() * modes.length)];
+        }
+
+        let promptTitle = "";
+        let promptSub = "";
+        let correctAnswer = "";
+        let candidatePool = [];
+
+        if (mode === "meaning_to_pattern") {
+          promptTitle = target.meaning;
+          promptSub = target.connection ? `提示接續：${target.connection}` : "請選出對應的日文文法句型";
+          correctAnswer = target.pattern;
+          candidatePool = allGrammars.map(x => x.pattern).filter(Boolean);
+        } else if (mode === "cloze_example" && target.exampleJa) {
+          let clozeSentence = target.exampleJa;
+          const cleanPattern = target.pattern.replace(/^〜/, "").trim();
+          if (cleanPattern && clozeSentence.includes(cleanPattern)) {
+            clozeSentence = clozeSentence.replace(cleanPattern, "（　　　）");
+          } else {
+            clozeSentence = clozeSentence + "（請選出最適合填入的文法句型）";
+          }
+          promptTitle = clozeSentence;
+          promptSub = target.exampleZh ? `中譯參考：${target.exampleZh}` : `文法提示：${target.meaning}`;
+          correctAnswer = target.pattern;
+          candidatePool = allGrammars.map(x => x.pattern).filter(Boolean);
+        } else {
+          promptTitle = target.pattern;
+          promptSub = target.connection ? `接續：${target.connection}` : "請選出正確的中文解釋";
+          correctAnswer = target.meaning;
+          candidatePool = allGrammars.map(x => x.meaning).filter(Boolean);
+        }
+
+        const distractors = Array.from(new Set(candidatePool.filter(ans => ans !== correctAnswer)))
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 3);
+
+        const fallbackPool = mode === "pattern_to_meaning"
+          ? ["表示強烈禁止或義務", "用來表達過去的習慣", "表示並列或同時進行", "用來推測尚未發生的結果"]
+          : ["〜てばかりいる", "〜ようとする", "〜わけではない", "〜ことになる"];
+
+        for (const fb of fallbackPool) {
+          if (distractors.length >= 3) break;
+          if (fb !== correctAnswer && !distractors.includes(fb)) {
+            distractors.push(fb);
+          }
+        }
+
+        const options = [correctAnswer, ...distractors.slice(0, 3)].sort(() => Math.random() - 0.5);
+
+        return {
+          grammarId: target.id,
+          level: target.level,
+          mode,
+          promptTitle,
+          promptSub,
+          correctAnswer,
+          options,
+          exampleJa: target.exampleJa,
+          exampleZh: target.exampleZh,
+          note: target.note
+        };
+      });
+    }
+
+    function renderQuizTab() {
+      const levels = getAllLevels();
+      const qz = state.quiz;
+      const activeQuestion = !qz.finished && qz.questions.length > 0 ? qz.questions[qz.currentIndex] : null;
+      const todayDone = state.data.checkIns.includes(getTodayKey(0));
+
+      return `
+        <section class="glass-panel rounded-3xl p-5 sm:p-6 shadow-dream">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-lg font-extrabold text-lavender-700">✨ 日文文法選擇題測驗</h2>
+              <p class="text-xs text-slate-500 mt-0.5">答錯的文法會自動加入「錯題整理本」，方便集中複習</p>
+            </div>
+            ${
+              qz.questions.length > 0 && !qz.finished
+                ? `<span class="px-3 py-1 rounded-full text-xs font-extrabold bg-lavender-100 text-lavender-700">
+                    第 ${qz.currentIndex + 1} / ${qz.questions.length} 題・得分 ${qz.score}
+                  </span>`
+                : ""
+            }
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-lavender-50/90 p-4 rounded-2xl border border-lavender-100 mb-6">
+            <div>
+              <label class="block text-xs font-bold text-lavender-700 mb-1">測驗題型</label>
+              <select id="quizModeSelect" class="w-full px-3 py-2 rounded-xl bg-white border border-lavender-200 text-xs sm:text-sm">
+                <option value="pattern_to_meaning" ${qz.mode === "pattern_to_meaning" ? "selected" : ""}>文法考意思</option>
+                <option value="meaning_to_pattern" ${qz.mode === "meaning_to_pattern" ? "selected" : ""}>意思考文法</option>
+                <option value="cloze_example" ${qz.mode === "cloze_example" ? "selected" : ""}>例句填空測驗</option>
+                <option value="mixed" ${qz.mode === "mixed" ? "selected" : ""}>混合隨機挑戰</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-lavender-700 mb-1">等級範圍</label>
+              <select id="quizLevelSelect" class="w-full px-3 py-2 rounded-xl bg-white border border-lavender-200 text-xs sm:text-sm">
+                <option value="全部" ${qz.levelFilter === "全部" ? "selected" : ""}>全部等級</option>
+                ${levels.map(lv => `<option value="${escapeHtml(lv)}" ${qz.levelFilter === lv ? "selected" : ""}>${escapeHtml(lv)}</option>`).join("")}
+              </select>
+            </div>
+
+            <div class="flex flex-col justify-between">
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-lavender-700 cursor-pointer mt-1">
+                <input id="quizMistakesOnly" type="checkbox" ${qz.mistakesOnly ? "checked" : ""} class="rounded text-lavender-500" />
+                <span>僅針對錯題本出題</span>
+              </label>
+              <button id="btnStartQuiz" class="mt-2 w-full py-2 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-lavender-500 to-purple-500 hover:from-lavender-600 hover:to-purple-600 text-white shadow-xs transition">
+                ${qz.questions.length > 0 && !qz.finished ? "↻ 重新開始本局" : "▶ 開始測驗"}
+              </button>
+            </div>
+          </div>
+
+          ${
+            !activeQuestion && !qz.finished
+              ? `
+                <div class="text-center py-10 text-slate-500">
+                  <p class="text-3xl mb-2">💜</p>
+                  <p class="font-bold text-lavender-700">準備好就按下「開始測驗」吧！</p>
+                  <p class="text-xs mt-1">可自由切換文法考意思、意思考文法或例句填空。</p>
+                </div>
+              `
+              : qz.finished
+                ? `
+                  <div class="text-center py-8 px-4 rounded-3xl bg-lavender-50 border border-lavender-200">
+                    <p class="text-3xl mb-2">🎉</p>
+                    <h3 class="text-xl font-extrabold text-lavender-700">測驗完成！得分 ${qz.score} / ${qz.questions.length}</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                      ${qz.sessionWrongIds.length === 0 ? "太厲害了！這輪全部答對，毫無錯題！" : `這輪有 ${qz.sessionWrongIds.length} 題已記錄到「錯題整理本」，去看看或重測加強吧！`}
+                    </p>
+                    <div class="mt-5 flex flex-wrap justify-center gap-3">
+                      <button id="btnStartQuizAgain" class="px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-lavender-500 hover:bg-lavender-600 text-white transition">
+                        再測一輪
+                      </button>
+                      ${
+                        qz.sessionWrongIds.length > 0
+                          ? `<button id="btnGoMistakes" class="px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-rose-100 hover:bg-rose-200 text-rose-700 transition">前往錯題整理本</button>`
+                          : ""
+                      }
+                      ${
+                        !todayDone
+                          ? `<button id="btnQuizCheckIn" class="px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-amber-100 hover:bg-amber-200 text-amber-800 transition">✦ 完成測驗順便打卡</button>`
+                          : ""
+                      }
+                    </div>
+                  </div>
+                `
+                : `
+                  <div class="p-5 sm:p-6 rounded-3xl bg-white/90 border border-lavender-200">
+                    <div class="flex items-center gap-2 mb-2">
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-lavender-100 text-lavender-700">${escapeHtml(activeQuestion.level || "N5")}</span>
+                      <span class="text-xs font-bold text-purple-500">
+                        ${
+                          activeQuestion.mode === "meaning_to_pattern"
+                            ? "意思考文法"
+                            : activeQuestion.mode === "cloze_example"
+                              ? "例句填空測驗"
+                              : "文法考意思"
+                        }
+                      </span>
+                    </div>
+
+                    <h3 class="text-xl sm:text-2xl font-extrabold text-slate-800 mt-1">${escapeHtml(activeQuestion.promptTitle)}</h3>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">${escapeHtml(activeQuestion.promptSub)}</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
+                      ${activeQuestion.options.map((opt, idx) => {
+                        const isPicked = qz.selectedOption === opt;
+                        const isRight = opt === activeQuestion.correctAnswer;
+                        let cls = "bg-lavender-50/70 hover:bg-lavender-100 text-slate-700 border-lavender-200";
+                        if (qz.selectedOption !== null) {
+                          if (isRight) {
+                            cls = "bg-emerald-100 text-emerald-800 border-emerald-400 font-extrabold";
+                          } else if (isPicked) {
+                            cls = "bg-rose-100 text-rose-700 border-rose-400";
+                          } else {
+                            cls = "bg-white/60 text-slate-400 border-slate-200";
+                          }
+                        }
+                        return `
+                          <button data-option-idx="${idx}" ${qz.selectedOption !== null ? "disabled" : ""}
+                            class="quiz-opt text-left p-4 rounded-2xl border text-xs sm:text-sm font-bold transition ${cls}">
+                            <span class="mr-2 text-lavender-500">${["A", "B", "C", "D"][idx]}.</span>${escapeHtml(opt)}
+                          </button>
+                        `;
+                      }).join("")}
+                    </div>
+
+                    ${
+                      qz.selectedOption !== null
+                        ? `
+                          <div class="mt-5 p-4 rounded-2xl ${qz.selectedOption === activeQuestion.correctAnswer ? "bg-emerald-50 border border-emerald-200 text-emerald-800" : "bg-rose-50 border border-rose-200 text-rose-800"}">
+                            <p class="text-xs sm:text-sm font-extrabold">
+                              ${qz.selectedOption === activeQuestion.correctAnswer ? "✓ 答對了！" : `✕ 這題正確答案是：${escapeHtml(activeQuestion.correctAnswer)}`}
+                            </p>
+                            ${activeQuestion.exampleJa ? `<p class="text-xs mt-1.5">例句：${escapeHtml(activeQuestion.exampleJa)}</p>` : ""}
+                            ${activeQuestion.exampleZh ? `<p class="text-xs text-slate-600">翻譯：${escapeHtml(activeQuestion.exampleZh)}</p>` : ""}
+                            ${activeQuestion.note ? `<p class="text-xs mt-1 opacity-90">筆記：${escapeHtml(activeQuestion.note)}</p>` : ""}
+                          </div>
+                          <div class="mt-4 flex justify-end">
+                            <button id="btnNextQuestion" class="px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-lavender-500 hover:bg-lavender-600 text-white transition">
+                              ${qz.currentIndex + 1 >= qz.questions.length ? "查看測驗結果 →" : "下一題 →"}
+                            </button>
+                          </div>
+                        `
+                        : ""
+                    }
+                  </div>
+                `
+          }
+        </section>
+      `;
+    }
+
+    function renderMistakesTab() {
+      const grammarMap = new Map(state.data.grammars.map(g => [g.id, g]));
+      const mistakeEntries = Object.values(state.data.mistakes || {})
+        .filter(m => m && m.wrongCount > 0 && grammarMap.has(m.grammarId))
+        .sort((a, b) => (b.wrongCount || 0) - (a.wrongCount || 0) || (b.lastWrongAt || 0) - (a.lastWrongAt || 0));
+
+      return `
+        <section class="glass-panel rounded-3xl p-5 sm:p-6 shadow-dream">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-lg font-extrabold text-lavender-700">🩹 錯題整理本</h2>
+              <p class="text-xs text-slate-500 mt-0.5">記錄測驗答錯的文法、錯誤次數與專屬混淆筆記</p>
+            </div>
+            ${
+              mistakeEntries.length > 0
+                ? `<button id="btnPracticeMistakes" class="px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-rose-400 to-purple-500 text-white shadow-xs transition">
+                    ⚡ 針對錯題立刻重測
+                  </button>`
+                : ""
+            }
+          </div>
+
+          ${
+            mistakeEntries.length === 0
+              ? `
+                <div class="text-center py-12 text-slate-500">
+                  <p class="text-3xl mb-2">✨</p>
+                  <p class="font-bold text-lavender-700">目前錯題本空空如也！</p>
+                  <p class="text-xs mt-1">去「文法選擇測驗」挑戰看看，答錯的題目會自動整理在這裡。</p>
+                </div>
+              `
+              : `
+                <div class="space-y-4">
+                  ${mistakeEntries.map(m => {
+                    const g = grammarMap.get(m.grammarId);
+                    const lastDate = m.lastWrongAt ? new Date(m.lastWrongAt).toLocaleDateString("zh-TW") : "—";
+                    return `
+                      <div class="p-4 sm:p-5 rounded-3xl bg-white/90 border border-lavender-200">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-lavender-100 text-lavender-700">${escapeHtml(g.level || "N5")}</span>
+                              <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-rose-100 text-rose-600">累計錯 ${m.wrongCount} 次</span>
+                              <span class="text-xs text-slate-400">最近答錯：${lastDate}</span>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-lavender-700 mt-1.5">${escapeHtml(g.pattern)}</h3>
+                            <p class="text-sm font-bold text-slate-700">${escapeHtml(g.meaning)}</p>
+                            ${g.exampleJa ? `<p class="text-xs text-slate-500 mt-1">例句：${escapeHtml(g.exampleJa)}</p>` : ""}
+                          </div>
+                          <button data-clear-mistake="${g.id}" class="btn-clear-mistake px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">
+                            ✓ 已掌握移除
+                          </button>
+                        </div>
+
+                        <div class="mt-3">
+                          <label class="block text-xs font-bold text-lavender-600 mb-1">易混淆 / 接續口訣筆記</label>
+                          <div class="flex gap-2">
+                            <input data-mistake-note-input="${g.id}" type="text" value="${escapeHtml(m.note || "")}"
+                              placeholder="寫下容易搞混的文法或記憶口訣..."
+                              class="flex-1 px-3 py-2 rounded-xl bg-lavender-50/70 border border-lavender-200 text-xs sm:text-sm focus:outline-none focus:border-lavender-400" />
+                            <button data-save-mistake-note="${g.id}" class="btn-save-mistake-note px-3.5 py-2 rounded-xl text-xs font-bold bg-lavender-500 hover:bg-lavender-600 text-white transition">
+                              儲存筆記
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              `
+          }
+        </section>
+      `;
+    }
+
+    function renderModals() {
+      let html = "";
+
+      if (state.showLevelModal) {
+        html += `
+          <div class="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="glass-panel rounded-3xl p-6 max-w-md w-full shadow-dream">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-extrabold text-lavender-700">🏷 管理自訂等級分類</h3>
+                <button id="btnCloseLevelModal" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+              </div>
+              <div class="flex gap-2 mb-4">
+                <input id="newCustomLevelInput" type="text" placeholder="例：敬語特訓、旅遊必備"
+                  class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-lavender-200 text-sm focus:outline-none focus:border-lavender-400" />
+                <button id="btnAddCustomLevel" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-lavender-500 hover:bg-lavender-600 text-white">新增</button>
+              </div>
+              <div class="space-y-2 max-h-56 overflow-y-auto">
+                ${
+                  state.data.customLevels.length === 0
+                    ? `<p class="text-xs text-slate-400 text-center py-4">尚未新增自訂等級</p>`
+                    : state.data.customLevels.map(lv => `
+                        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/80 border border-lavender-100 text-xs font-bold">
+                          <span class="text-lavender-700">${escapeHtml(lv)}</span>
+                          <button data-remove-level="${escapeHtml(lv)}" class="btn-remove-level text-rose-500 hover:text-rose-700">移除</button>
+                        </div>
+                      `).join("")
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.showCalendarModal) {
+        const [yStr, mStr] = state.calendarMonth.split("-");
+        const year = Number(yStr);
+        const month = Number(mStr);
+        const firstDay = new Date(year, month - 1, 1).getDay();
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const set = new Set(state.data.checkIns);
+
+        const cells = [];
+        for (let i = 0; i < firstDay; i++) cells.push(`<div class="h-9"></div>`);
+        for (let day = 1; day <= daysInMonth; day++) {
+          const key = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+          const stamped = set.has(key);
+          cells.push(`
+            <div class="h-9 rounded-xl flex items-center justify-center text-xs font-bold border ${
+              stamped
+                ? "bg-lavender-500 text-white border-lavender-500"
+                : "bg-white/70 text-slate-500 border-lavender-100"
+            }" title="${key}">
+              ${stamped ? "★" : day}
+            </div>
+          `);
+        }
+
+        html += `
+          <div class="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="glass-panel rounded-3xl p-6 max-w-md w-full shadow-dream">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-extrabold text-lavender-700">🗓 星夢打卡印章月曆（${year}年${month}月）</h3>
+                <button id="btnCloseCalendar" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+              </div>
+              <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-lavender-500 mb-2">
+                <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+              </div>
+              <div class="grid grid-cols-7 gap-1.5">${cells.join("")}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.showSyncHelpModal) {
+        html += `
+          <div class="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="glass-panel rounded-3xl p-6 max-w-lg w-full shadow-dream space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-lavender-700">☁️ 跨裝置同步狀態與排查</h3>
+                <button id="btnCloseSyncHelp" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                目前狀態：<strong>${escapeHtml(state.syncStatus)}</strong><br/>
+                說明：${escapeHtml(state.syncMessage)}
+              </p>
+              <div class="p-3.5 rounded-2xl bg-lavender-50 border border-lavender-200 text-xs text-slate-600 space-y-1.5">
+                <p class="font-bold text-lavender-700">若兩台裝置沒有同步，請檢查：</p>
+                <p>1. 兩台裝置是否都已點擊「Google 登入同步」並登入<strong>同一個 Google 帳號</strong>。</p>
+                <p>2. Firebase 專案（<code class="text-lavender-700">nihongo-voc</code>）是否已開啟 <strong>Google 登入</strong> 與 <strong>Firestore Database</strong>。</p>
+                <p>3. Firebase Authentication → 設定 → 已授權網域，是否已加入目前網址網域（例如 <code class="text-lavender-700">${escapeHtml(location.hostname)}</code>）。</p>
+              </div>
+              <div class="flex justify-end gap-2 pt-2">
+                ${state.user ? `<button id="btnModalManualSync" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-lavender-500 text-white">立即強制同步</button>` : ""}
+                <button id="btnCloseSyncHelp2" class="px-4 py-2 rounded-xl text-xs font-bold bg-lavender-100 text-lavender-700">知道了</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return html;
+    }
+
+    function render() {
+      const root = document.getElementById("app");
+      if (!root) return;
+
+      root.innerHTML = `
+        ${renderHeader()}
+        ${renderCheckInBanner()}
+        ${
+          state.activeTab === "quiz"
+            ? renderQuizTab()
+            : state.activeTab === "mistakes"
+              ? renderMistakesTab()
+              : renderNotebookTab()
+        }
+        ${renderModals()}
+      `;
+
+      bindEvents();
+    }
+
+    function bindEvents() {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.activeTab = btn.dataset.tab;
+          render();
+        });
+      });
+
+      document.getElementById("btnGoogleLogin")?.addEventListener("click", handleGoogleLogin);
+      document.getElementById("btnGoogleLogout")?.addEventListener("click", handleGoogleLogout);
+      document.getElementById("btnManualSync")?.addEventListener("click", manualSyncNow);
+      document.getElementById("btnOpenSyncHelp")?.addEventListener("click", () => {
+        state.showSyncHelpModal = true;
+        render();
+      });
+      document.getElementById("btnCloseSyncHelp")?.addEventListener("click", () => {
+        state.showSyncHelpModal = false;
+        render();
+      });
+      document.getElementById("btnCloseSyncHelp2")?.addEventListener("click", () => {
+        state.showSyncHelpModal = false;
+        render();
+      });
+      document.getElementById("btnModalManualSync")?.addEventListener("click", async () => {
+        state.showSyncHelpModal = false;
+        await manualSyncNow();
+      });
+
+      document.getElementById("btnExportJson")?.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `nihongo-grammar-${getTodayKey(0)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById("inputImportJson")?.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const imported = JSON.parse(String(reader.result || "{}"));
+            state.data = mergeDataStates(state.data, imported);
+            saveLocalState();
+            pushToCloud(true);
+            render();
+          } catch {
+            alert("JSON 檔案格式無效，請確認檔案內容。");
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById("btnCheckInToday")?.addEventListener("click", handleCheckInToday);
+      document.getElementById("btnQuizCheckIn")?.addEventListener("click", handleCheckInToday);
+      document.getElementById("btnOpenCalendar")?.addEventListener("click", () => {
+        state.showCalendarModal = true;
+        render();
+      });
+      document.getElementById("btnCloseCalendar")?.addEventListener("click", () => {
+        state.showCalendarModal = false;
+        render();
+      });
+
+      document.getElementById("btnOpenLevelModal")?.addEventListener("click", () => {
+        state.showLevelModal = true;
+        render();
+      });
+      document.getElementById("btnCloseLevelModal")?.addEventListener("click", () => {
+        state.showLevelModal = false;
+        render();
+      });
+      document.getElementById("btnAddCustomLevel")?.addEventListener("click", () => {
+        const input = document.getElementById("newCustomLevelInput");
+        const val = (input?.value || "").trim();
+        if (!val) return;
+        if (!DEFAULT_LEVELS.includes(val) && !state.data.customLevels.includes(val)) {
+          state.data.customLevels.push(val);
+          saveLocalState();
+          pushToCloud();
+        }
+        render();
+      });
+      document.querySelectorAll(".btn-remove-level").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const lv = btn.dataset.removeLevel;
+          state.data.customLevels = state.data.customLevels.filter(x => x !== lv);
+          if (state.selectedLevel === lv) state.selectedLevel = "全部";
+          saveLocalState();
+          pushToCloud();
+          render();
+        });
+      });
+
+      document.getElementById("grammarForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const pattern = document.getElementById("gPattern").value.trim();
+        const connection = document.getElementById("gConnection").value.trim();
+        const meaning = document.getElementById("gMeaning").value.trim();
+        const level = document.getElementById("gLevel").value;
+        const exampleJa = document.getElementById("gExampleJa").value.trim();
+        const exampleZh = document.getElementById("gExampleZh").value.trim();
+        const note = document.getElementById("gNote").value.trim();
+        if (!pattern || !meaning) return;
+
+        const now = Date.now();
+        if (state.editingGrammarId) {
+          state.data.grammars = state.data.grammars.map(g =>
+            g.id === state.editingGrammarId
+              ? { ...g, pattern, connection, meaning, level, exampleJa, exampleZh, note, updatedAt: now }
+              : g
+          );
+          state.editingGrammarId = null;
+        } else {
+          state.data.grammars.unshift({
+            id: uid(),
+            pattern,
+            connection,
+            meaning,
+            level,
+            exampleJa,
+            exampleZh,
+            note,
+            createdAt: now,
+            updatedAt: now
+          });
+        }
+
+        saveLocalState();
+        pushToCloud();
+        render();
+      });
+
+      document.getElementById("btnCancelEdit")?.addEventListener("click", () => {
+        state.editingGrammarId = null;
+        render();
+      });
+
+      document.querySelectorAll(".btn-edit").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.editingGrammarId = btn.dataset.editId;
+          render();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+
+      document.querySelectorAll(".btn-delete").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.deleteId;
+          state.data.grammars = state.data.grammars.filter(g => g.id !== id);
+          state.data.deletedIds[id] = Date.now();
+          if (state.data.mistakes?.[id]) {
+            delete state.data.mistakes[id];
+          }
+          if (state.editingGrammarId === id) state.editingGrammarId = null;
+          saveLocalState();
+          pushToCloud();
+          render();
+        });
+      });
+
+      document.getElementById("searchInput")?.addEventListener("input", (e) => {
+        state.searchQuery = e.target.value;
+        render();
+      });
+      document.getElementById("btnClearSearch")?.addEventListener("click", () => {
+        state.searchQuery = "";
+        render();
+      });
+
+      document.querySelectorAll(".level-chip").forEach(chip => {
+        chip.addEventListener("click", () => {
+          state.selectedLevel = chip.dataset.level;
+          render();
+        });
+      });
+
+      document.getElementById("quizModeSelect")?.addEventListener("change", (e) => {
+        state.quiz.mode = e.target.value;
+      });
+      document.getElementById("quizLevelSelect")?.addEventListener("change", (e) => {
+        state.quiz.levelFilter = e.target.value;
+      });
+      document.getElementById("quizMistakesOnly")?.addEventListener("change", (e) => {
+        state.quiz.mistakesOnly = e.target.checked;
+      });
+
+      const startQuizAction = () => {
+        const qs = buildQuizQuestions();
+        if (qs.length === 0) {
+          alert("目前這個條件下沒有可出題的文法，請調整等級或取消「僅針對錯題本出題」。");
+          return;
+        }
+        state.quiz = {
+          ...state.quiz,
+          questions: qs,
+          currentIndex: 0,
+          selectedOption: null,
+          score: 0,
+          answeredCount: 0,
+          finished: false,
+          sessionWrongIds: []
+        };
+        render();
+      };
+
+      document.getElementById("btnStartQuiz")?.addEventListener("click", startQuizAction);
+      document.getElementById("btnStartQuizAgain")?.addEventListener("click", startQuizAction);
+
+      document.querySelectorAll(".quiz-opt").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.optionIdx);
+          const q = state.quiz.questions[state.quiz.currentIndex];
+          if (!q || state.quiz.selectedOption !== null) return;
+          const chosen = q.options[idx];
+          state.quiz.selectedOption = chosen;
+          state.quiz.answeredCount++;
+
+          if (chosen === q.correctAnswer) {
+            state.quiz.score++;
+          } else {
+            if (!state.quiz.sessionWrongIds.includes(q.grammarId)) {
+              state.quiz.sessionWrongIds.push(q.grammarId);
+            }
+            const prev = state.data.mistakes[q.grammarId] || {
+              grammarId: q.grammarId,
+              wrongCount: 0,
+              lastWrongAt: 0,
+              note: ""
+            };
+            state.data.mistakes[q.grammarId] = {
+              ...prev,
+              wrongCount: (prev.wrongCount || 0) + 1,
+              lastWrongAt: Date.now()
+            };
+            saveLocalState();
+            pushToCloud();
+          }
+          render();
+        });
+      });
+
+      document.getElementById("btnNextQuestion")?.addEventListener("click", () => {
+        if (state.quiz.currentIndex + 1 >= state.quiz.questions.length) {
+          state.quiz.finished = true;
+        } else {
+          state.quiz.currentIndex++;
+          state.quiz.selectedOption = null;
+        }
+        render();
+      });
+
+      document.getElementById("btnGoMistakes")?.addEventListener("click", () => {
+        state.activeTab = "mistakes";
+        render();
+      });
+
+      document.getElementById("btnPracticeMistakes")?.addEventListener("click", () => {
+        state.activeTab = "quiz";
+        state.quiz.mistakesOnly = true;
+        startQuizAction();
+      });
+
+      document.querySelectorAll(".btn-save-mistake-note").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const gId = btn.dataset.saveMistakeNote;
+          const input = document.querySelector(`[data-mistake-note-input="${gId}"]`);
+          const noteVal = (input?.value || "").trim();
+          const prev = state.data.mistakes[gId] || { grammarId: gId, wrongCount: 1, lastWrongAt: Date.now(), note: "" };
+          state.data.mistakes[gId] = {
+            ...prev,
+            note: noteVal,
+            lastWrongAt: Math.max(prev.lastWrongAt || 0, Date.now())
+          };
+          saveLocalState();
+          pushToCloud();
+          render();
+        });
+      });
+
+      document.querySelectorAll(".btn-clear-mistake").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const gId = btn.dataset.clearMistake;
+          if (state.data.mistakes?.[gId]) {
+            delete state.data.mistakes[gId];
+            saveLocalState();
+            pushToCloud();
+            render();
+          }
+        });
+      });
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && state.user && db) {
+        manualSyncNow();
+      }
+    });
+
+    window.addEventListener("focus", () => {
+      if (state.user && db) {
+        manualSyncNow();
+      }
+    });
+
+    initFirebase();
+    render();
+  </script>
+</body>
+</html>
